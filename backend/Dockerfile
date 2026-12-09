@@ -7,7 +7,7 @@ COPY src ./src
 RUN mvn -B -q package -DskipTests
 
 # ---- runtime stage
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 WORKDIR /app
 RUN useradd --system --uid 1001 appuser && mkdir -p /app/logs /app/data/documents && chown -R appuser /app/logs /app/data
 COPY --from=build /app/target/claims-management-system-2.1.0.jar app.jar
