@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: claims-management-system
+  datasource:
+    # Default: in-memory H2 so the app runs with zero setup. Use the "postgres" profile for PostgreSQL.
+    url: jdbc:h2:mem:claimsdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: none          # schema is managed by Flyway (db/migration)
+    open-in-view: false
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
+
+server:
+  port: ${PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  seed-demo-users: ${SEED_DEMO_USERS:true}
+  log-dir: ${LOG_DIR:logs}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  jwt:
+    # Development default only. Production MUST set JWT_SECRET (>= 32 bytes; injected from AWS Secrets Manager).
+    secret: ${JWT_SECRET:dev-only-insecure-secret-change-me-0123456789}
+    issuer: claims-api
+    ttl-minutes: ${JWT_TTL_MINUTES:60}
+  security:
+    login:
+      max-failures: 5
+      lock-minutes: 15
+  storage:
+    type: ${STORAGE_TYPE:local}          # local | s3
+    local-dir: ${STORAGE_LOCAL_DIR:data/documents}
+    s3-bucket: ${S3_BUCKET:}
+  documents:
+    max-per-claim: 20

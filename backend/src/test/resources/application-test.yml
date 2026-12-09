@@ -1,0 +1,13 @@
+spring:
+  datasource:
+    url: jdbc:h2:mem:claims-test;DB_CLOSE_DELAY=-1
+app:
+  log-dir: target/test-logs
+  storage:
+    local-dir: target/test-documents
+  jwt:
+    secret: test-secret-for-unit-tests-only-0123456789abcdef
+logging:
+  level:
+    root: WARN
+    com.srikar.claims: INFO

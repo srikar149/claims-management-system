@@ -1,0 +1,93 @@
+# Local environment.
+#
+#   docker compose up --build                          -> PostgreSQL + claims API
+#   docker compose --profile observability up --build  -> + incident monitor, Prometheus, Grafana
+#
+# The observability profile builds the monitor from ../incident-monitor (clone both repos side by side).
+#
+#   API            http://localhost:8080   (Swagger: /swagger-ui.html)
+#   Monitor        http://localhost:8000
+#   Prometheus     http://localhost:9090
+#   Grafana        http://localhost:3000   (admin / admin)
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: claims
+      POSTGRES_USER: claims
+      POSTGRES_PASSWORD: claims
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claims"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: postgres
+      DB_HOST: db
+      JWT_SECRET: local-docker-secret-not-for-production-0123456789
+      STORAGE_LOCAL_DIR: /app/data/documents
+      CORS_ALLOWED_ORIGINS: http://localhost:5173
+    ports:
+      - "8080:8080"
+    volumes:
+      - ./logs:/app/logs
+      - documents:/app/data/documents
+
+  monitor:
+    profiles: ["observability"]
+    build: ../incident-monitor
+    depends_on:
+      - api
+    environment:
+      MONITOR_LOG_PATH: /logs/claims-app.log
+      MONITOR_HEALTH_URL: http://api:8080/actuator/health
+      MONITOR_METRICS_URL: http://api:8080/actuator/prometheus
+      MONITOR_SCAN_INTERVAL_SECONDS: "15"
+      SLACK_WEBHOOK_URL: ${SLACK_WEBHOOK_URL:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./logs:/logs:ro
+      - monitor-data:/data
+
+  prometheus:
+    profiles: ["observability"]
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+
+  grafana:
+    profiles: ["observability"]
+    image: grafana/grafana:11.3.1
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+
+volumes:
+  pgdata:
+  documents:
+  monitor-data:
