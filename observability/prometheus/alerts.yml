@@ -1,0 +1,63 @@
+# Prometheus alerting rules. They show under Alerts in the Prometheus UI (http://localhost:9090/alerts).
+# In production these would route through Alertmanager to Slack/PagerDuty. The incident monitor covers
+# the same failure modes from logs, so the two act as independent safety nets.
+groups:
+  - name: claims-api
+    rules:
+      - alert: ClaimsApiDown
+        expr: up{job="claims-api"} == 0
+        for: 1m
+        labels:
+          severity: P1
+        annotations:
+          summary: Claims API is not responding to Prometheus scrapes
+          runbook: RB-005
+
+      - alert: ClaimsApiHigh5xxRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="claims-api", status=~"5..", uri!~"/actuator.*"}[5m]))
+            /
+          sum(rate(http_server_requests_seconds_count{job="claims-api", uri!~"/actuator.*"}[5m])) > 0.05
+        for: 5m
+        labels:
+          severity: P2
+        annotations:
+          summary: More than 5% of API requests are failing with 5xx
+          runbook: RB-002
+
+      - alert: ClaimsApiSlowP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{job="claims-api", uri!~"/actuator.*"}[5m]))) > 2
+        for: 10m
+        labels:
+          severity: P3
+        annotations:
+          summary: API p95 latency above 2 seconds
+          runbook: RB-003
+
+      - alert: DbConnectionPoolSaturated
+        expr: sum(hikaricp_connections_pending{job="claims-api"}) > 5
+        for: 2m
+        labels:
+          severity: P2
+        annotations:
+          summary: Requests are queuing for database connections
+          runbook: RB-001
+
+      - alert: LoginFailureSpike
+        expr: sum(increase(auth_login_total{job="claims-api", result=~"failure|locked"}[5m])) > 15
+        labels:
+          severity: P3
+        annotations:
+          summary: Spike in failed or locked-out logins (possible brute force)
+          runbook: RB-004
+
+  - name: incident-monitor
+    rules:
+      - alert: OpenP1Incident
+        expr: max(monitor_incidents_open{severity="P1"}) > 0
+        labels:
+          severity: P1
+        annotations:
+          summary: The incident monitor has an open P1 incident
