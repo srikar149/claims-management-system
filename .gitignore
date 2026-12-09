@@ -1,0 +1,10 @@
+backend/target/
+logs/
+frontend/node_modules/
+frontend/dist/
+.idea/
+*.iml
+.vscode/
+.DS_Store
+backend/data/
+infra/terraform/.terraform/
