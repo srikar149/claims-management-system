@@ -65,10 +65,10 @@ resource "aws_iam_role_policy_attachment" "execution" {
 }
 
 resource "aws_iam_role_policy" "execution_secrets" {
-  name   = "read-app-secrets"
-  role   = aws_iam_role.execution.id
+  name = "read-app-secrets"
+  role = aws_iam_role.execution.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["secretsmanager:GetSecretValue"]
@@ -84,10 +84,10 @@ resource "aws_iam_role" "api_task" {
 }
 
 resource "aws_iam_role_policy" "api_documents" {
-  name   = "claim-documents"
-  role   = aws_iam_role.api_task.id
+  name = "claim-documents"
+  role = aws_iam_role.api_task.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"]
@@ -104,11 +104,11 @@ resource "aws_iam_role" "monitor_task" {
 }
 
 resource "aws_iam_role_policy" "monitor_logs" {
-  count  = var.enable_monitor ? 1 : 0
-  name   = "read-api-logs"
-  role   = aws_iam_role.monitor_task[0].id
+  count = var.enable_monitor ? 1 : 0
+  name  = "read-api-logs"
+  role  = aws_iam_role.monitor_task[0].id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Effect   = "Allow"
       Action   = ["logs:FilterLogEvents"]
@@ -138,7 +138,7 @@ resource "aws_ecs_task_definition" "api" {
     image        = "${aws_ecr_repository.api.repository_url}:${var.image_tag}"
     essential    = true
     portMappings = [{ containerPort = 8080, protocol = "tcp" }]
-    environment  = [
+    environment = [
       { name = "SPRING_PROFILES_ACTIVE", value = "postgres" },
       { name = "DB_HOST", value = aws_db_instance.main.address },
       { name = "DB_PORT", value = tostring(aws_db_instance.main.port) },
@@ -157,7 +157,7 @@ resource "aws_ecs_task_definition" "api" {
     # a new event starts only at lines that begin with a timestamp.
     logConfiguration = {
       logDriver = "awslogs"
-      options   = {
+      options = {
         awslogs-group             = aws_cloudwatch_log_group.api.name
         awslogs-region            = var.aws_region
         awslogs-stream-prefix     = "api"
@@ -225,7 +225,7 @@ resource "aws_ecs_task_definition" "monitor" {
     image        = "${aws_ecr_repository.monitor[0].repository_url}:${var.image_tag}"
     essential    = true
     portMappings = [{ containerPort = 8000, protocol = "tcp" }]
-    environment  = [
+    environment = [
       { name = "AWS_REGION", value = var.aws_region },
       { name = "MONITOR_CLOUDWATCH_LOG_GROUP", value = aws_cloudwatch_log_group.api.name },
       { name = "MONITOR_HEALTH_URL", value = "http://${local.api_internal_host}:8080/actuator/health" },
@@ -238,7 +238,7 @@ resource "aws_ecs_task_definition" "monitor" {
     )
     logConfiguration = {
       logDriver = "awslogs"
-      options   = {
+      options = {
         awslogs-group         = aws_cloudwatch_log_group.monitor[0].name
         awslogs-region        = var.aws_region
         awslogs-stream-prefix = "monitor"

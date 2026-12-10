@@ -24,7 +24,7 @@ locals {
     rules = [{
       rulePriority = 1
       description  = "Keep the 15 most recent images"
-      selection    = {
+      selection = {
         tagStatus   = "any"
         countType   = "imageCountMoreThan"
         countNumber = 15

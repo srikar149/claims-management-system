@@ -32,7 +32,7 @@ resource "aws_s3_bucket_versioning" "documents" {
 resource "aws_s3_bucket_policy" "documents_tls_only" {
   bucket = aws_s3_bucket.documents.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Sid       = "DenyInsecureTransport"
       Effect    = "Deny"
@@ -63,7 +63,7 @@ resource "aws_s3_bucket_public_access_block" "frontend" {
 resource "aws_s3_bucket_policy" "frontend" {
   bucket = aws_s3_bucket.frontend.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [{
       Sid       = "AllowCloudFrontRead"
       Effect    = "Allow"

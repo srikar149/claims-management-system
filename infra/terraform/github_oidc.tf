@@ -32,7 +32,7 @@ data "aws_iam_policy_document" "github_assume" {
     condition {
       test     = "StringLike"
       variable = "token.actions.githubusercontent.com:sub"
-      values   = [
+      values = [
         "repo:${var.github_repository_claims}:ref:refs/heads/main",
         "repo:${var.github_repository_monitor}:ref:refs/heads/main",
       ]
@@ -46,10 +46,10 @@ resource "aws_iam_role" "github_deploy" {
 }
 
 resource "aws_iam_role_policy" "github_deploy" {
-  name   = "deploy"
-  role   = aws_iam_role.github_deploy.id
+  name = "deploy"
+  role = aws_iam_role.github_deploy.id
   policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
         Sid      = "EcrLogin"

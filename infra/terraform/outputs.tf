@@ -10,7 +10,7 @@ output "monitor_dashboard_url" {
 
 output "github_actions_variables" {
   description = "Set these as GitHub repository variables (Settings > Secrets and variables > Actions > Variables)."
-  value       = {
+  value = {
     AWS_REGION                 = var.aws_region
     AWS_DEPLOY_ROLE_ARN        = aws_iam_role.github_deploy.arn
     ECR_API_REPOSITORY         = aws_ecr_repository.api.name
